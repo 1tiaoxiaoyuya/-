@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+    <title>📖 语文错题系统 · 移动适配</title>
+    <!-- 引入 SheetJS 用于导出 Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js">
+    </script>
+    <style>
+        /* ========== 全局重置 & 基础 ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', Roboto, 'Helvetica Neue', sans-serif;
+            background: #f0f4f8;
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 8px;
+        }
+        /* ========== 主容器 ========== */
+        .app {
+            width: 100%;
+            max-width: 480px;
+            min-height: 96vh;
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.10);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            margin: 0 auto;
+        }
+        /* ========== 顶部栏 ========== */
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 18px;
+            background: linear-gradient(135deg, #1e293b, #2d3a4f);
+            color: #f1f5f9;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .app-header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .app-header h1 span {
+            font-weight: 300;
+            font-size: 11px;
+            opacity: 0.7;
+            margin-left: 4px;
+            display: none;
+        }
+        .header-actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .btn-excel {
+            background: #22c55e;
+            color: #fff;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 2px 8px rgba(34, 197, 94, 0.30);
+            white-space: nowrap;
+        }
+        .btn-excel:active {
+            transform: scale(0.94);
+        }
+        .btn-clear-all {
+            background: rgba(255, 255, 255, 0.10);
+            color: #f1f5f9;
+            border: 1px solid rgba(255, 255, 255, 0.20);
+            padding: 6px 12px;
+            border-radius: 40px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .btn-clear-all:active {
+            background: rgba(239, 68, 68, 0.35);
+        }
+        .badge-count {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 2px 12px;
+            border-radius: 40px;
+            font-size: 11px;
+            font-weight: 400;
+            white-space: nowrap;
+        }
+        /* ========== 主体布局 ========== */
+        .app-body {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            overflow: hidden;
+        }
+        /* ========== 底部导航（移动优先） ========== */
+        .nav-bottom {
+            display: flex;
+            background: #f8fafc;
+            border-top: 1px solid #e9edf2;
+            flex-shrink: 0;
+            padding: 4px 0 env(safe-area-inset-bottom);
+        }
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 4px 6px;
+            font-size: 11px;
+            font-weight: 500;
+            color: #94a3b8;
+            cursor: pointer;
+            transition: 0.2s;
+            border: none;
+            background: transparent;
+            border-radius: 0;
+            gap: 2px;
+            position: relative;
+            min-height: 54px;
+        }
+        .nav-item .icon {
+            font-size: 20px;
+            line-height: 1.2;
+        }
+        .nav-item .label {
+            font-size: 10px;
+        }
+        .nav-item.active {
+            color: #1e293b;
+            background: #eef2f6;
+            border-radius: 12px;
+            margin: 2px 4px;
+        }
+        .nav-item .count-badge {
+            background: #ef4444;
+            color: #fff;
+            font-size: 10px;
+            padding: 0 6px;
+            border-radius: 40px;
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            min-width: 16px;
+            text-align: center;
+            line-height: 16px;
+            display: none;
+        }
+        .nav-item .count-badge.show {
+            display: block;
+        }
+        /* ========== 右侧内容 ========== */
+        .content-area {
+            flex: 1;
+            padding: 16px 14px 12px;
+            overflow-y: auto;
+            background: #ffffff;
+            -webkit-overflow-scrolling: touch;
+        }
+        /* ========== 录入界面 ========== */
+        .page-title {
+            font-size: 17px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #0f172a;
+        }
+        .page-title .sub {
+            font-weight: 400;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+        .form-card {
+            background: #f8fafc;
+            border-radius: 18px;
+            padding: 18px 16px;
+            border: 1px solid #eef2f6;
+        }
+        .form-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 14px;
+        }
+        .form-row label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .form-row label .required {
+            color: #ef4444;
+        }
+        .form-row .hint {
+            font-size: 11px;
+            color: #94a3b8;
+            font-weight: 400;
+        }
+        .form-row input,
+        .form-row select,
+        .form-row textarea {
+            padding: 10px 12px;
+            border: 1.5px solid #dce1e8;
+            border-radius: 12px;
+            font-size: 15px;
+            background: #ffffff;
+            transition: 0.2s;
+            font-family: inherit;
+            outline: none;
+            width: 100%;
+        }
+        .form-row input:focus,
+        .form-row select:focus,
+        .form-row textarea:focus {
+            border-color: #1e293b;
+            box-shadow: 0 0 0 3px rgba(30, 41, 59, 0.08);
+        }
+        .form-row textarea {
+            resize: vertical;
+            min-height: 50px;
+        }
+        .form-row .type-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .form-row .type-tag {
+            padding: 6px 14px;
+            border-radius: 40px;
+            border: 2px solid #dce1e8;
+            background: #fff;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: 0.2s;
+            color: #475569;
+            flex: 1 0 auto;
+            text-align: center;
+            touch-action: manipulation;
+        }
+        .form-row .type-tag:active {
+            transform: scale(0.96);
+        }
+        .form-row .type-tag.active {
+            border-color: #1e293b;
+            background: #1e293b;
+            color: #fff;
+        }
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+        .btn-primary {
+            background: #1e293b;
+            color: #fff;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            flex: 1;
+            min-width: 100px;
+            touch-action: manipulation;
+        }
+        .btn-primary:active {
+            transform: scale(0.96);
+        }
+        .btn-secondary {
+            background: #eef2f6;
+            color: #1e293b;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 40px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            flex: 1;
+            min-width: 80px;
+            touch-action: manipulation;
+        }
+        .btn-secondary:active {
+            transform: scale(0.96);
+        }
+        .btn-success {
+            background: #22c55e;
+            color: #fff;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            touch-action: manipulation;
+        }
+        .btn-success:active {
+            transform: scale(0.96);
+        }
+        .btn-danger {
+            background: #ef4444;
+            color: #fff;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            touch-action: manipulation;
+        }
+        .btn-danger:active {
+            transform: scale(0.94);
+        }
+        .toast {
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+            margin-top: 14px;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            animation: fadeSlide 0.3s ease;
+        }
+        .toast.show {
+            display: flex;
+        }
+        .toast.success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+        .toast.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+        @keyframes fadeSlide {
+            0% {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        /* ========== 复习 / 考试界面 ========== */
+        .exam-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .exam-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .exam-header .info {
+            font-size: 12px;
+            color: #64748b;
+        }
+        .exam-header .info strong {
+            color: #0f172a;
+        }
+        .exam-card {
+            background: #f8fafc;
+            border-radius: 18px;
+            padding: 18px 16px;
+            border: 1px solid #eef2f6;
+            min-height: 160px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .exam-question {
+            font-size: 18px;
+            font-weight: 500;
+            color: #0f172a;
+            margin-bottom: 6px;
+            line-height: 1.6;
+        }
+        .exam-question .tag {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 400;
+            color: #64748b;
+            background: #eef2f6;
+            padding: 2px 10px;
+            border-radius: 40px;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        .exam-question .source-label {
+            font-size: 12px;
+            font-weight: 400;
+            color: #94a3b8;
+            margin-left: 4px;
+            display: inline-block;
+        }
+        .exam-answer-area {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+            align-items: center;
+        }
+        .exam-answer-area input {
+            flex: 1;
+            min-width: 140px;
+            padding: 10px 14px;
+            border: 1.5px solid #dce1e8;
+            border-radius: 12px;
+            font-size: 16px;
+            outline: none;
+            transition: 0.2s;
+            font-family: inherit;
+            background: #fff;
+        }
+        .exam-answer-area input:focus {
+            border-color: #1e293b;
+            box-shadow: 0 0 0 3px rgba(30, 41, 59, 0.08);
+        }
+        .exam-answer-area input.correct {
+            border-color: #22c55e;
+            background: #f0fdf4;
+        }
+        .exam-answer-area input.wrong {
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+        .exam-result {
+            margin-top: 10px;
+            font-size: 14px;
+            padding: 8px 14px;
+            border-radius: 12px;
+            background: #f1f5f9;
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+        .exam-result.show {
+            display: flex;
+        }
+        .exam-result.correct {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .exam-result.wrong {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .exam-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+        .exam-empty {
+            text-align: center;
+            padding: 32px 12px;
+            color: #94a3b8;
+        }
+        .exam-empty .big-icon {
+            font-size: 40px;
+            margin-bottom: 8px;
+        }
+        /* ========== 智能总结 ========== */
+        .summary-section {
+            margin-top: 8px;
+            border-top: 1px solid #e9edf2;
+            padding-top: 16px;
+        }
+        .summary-section .summary-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .summary-card {
+            background: #f1f5f9;
+            border-radius: 14px;
+            padding: 12px 10px;
+            text-align: center;
+        }
+        .summary-card .num {
+            font-size: 24px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .summary-card .label {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+        .summary-card .num.warn {
+            color: #ef4444;
+        }
+        .summary-card .num.ok {
+            color: #22c55e;
+        }
+        .wrong-list {
+            background: #f8fafc;
+            border-radius: 14px;
+            padding: 12px 14px;
+            border: 1px solid #eef2f6;
+        }
+        .wrong-list .item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px dashed #e9edf2;
+            font-size: 13px;
+            align-items: center;
+        }
+        .wrong-list .item:last-child {
+            border-bottom: none;
+        }
+        .wrong-list .item .count {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 0 10px;
+            border-radius: 40px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        /* ========== 错题列表（复习模式下的列表） ========== */
+        .review-list {
+            margin-top: 12px;
+            border-top: 1px solid #e9edf2;
+            padding-top: 12px;
+        }
+        .review-list .list-header {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .review-list .list-header .title {
+            font-weight: 600;
+            font-size: 14px;
+            color: #0f172a;
+        }
+        .review-list .list-header .controls {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .review-list table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            display: block;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            white-space: nowrap;
+        }
+        .review-list table th {
+            background: #f1f5f9;
+            text-align: left;
+            padding: 6px 8px;
+            font-weight: 600;
+            color: #475569;
+            border-bottom: 2px solid #dce1e8;
+            font-size: 11px;
+        }
+        .review-list table td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #eef2f6;
+            vertical-align: middle;
+            font-size: 12px;
+        }
+        .review-list table tr:hover td {
+            background: #fafbfc;
+        }
+        .review-list .tag-type {
+            display: inline-block;
+            padding: 0 8px;
+            border-radius: 40px;
+            font-size: 10px;
+            font-weight: 500;
+            background: #eef2f6;
+            color: #475569;
+        }
+        .review-list .tag-type.character {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+        .review-list .tag-type.sentence {
+            background: #fce7f3;
+            color: #be185d;
+        }
+        .review-list .tag-type.poem {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .review-list .btn-sm {
+            padding: 2px 10px;
+            border-radius: 40px;
+            font-size: 10px;
+            border: none;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 500;
+            touch-action: manipulation;
+        }
+        .review-list .btn-sm:active {
+            transform: scale(0.94);
+        }
+        .review-list .btn-sm.del {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .review-list .btn-sm.master {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .review-list .btn-sm.unmaster {
+            background: #eef2f6;
+            color: #475569;
+        }
+        .review-list .empty-msg {
+            text-align: center;
+            padding: 20px;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+        /* ========== 滚动条 ========== */
+        .content-area::-webkit-scrollbar {
+            width: 3px;
+        }
+        .content-area::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        .content-area::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        /* ========== 工具类 ========== */
+        .hidden {
+            display: none !important;
+        }
+        .flex-center {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .mt-8 {
+            margin-top: 8px;
+        }
+        .mt-16 {
+            margin-top: 12px;
+        }
+        .text-muted {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+        .btn-download {
+            background: #8b5cf6;
+            color: #fff;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            touch-action: manipulation;
+        }
+        .btn-download:active {
+            transform: scale(0.94);
+        }
+        .btn-outline {
+            background: transparent;
+            color: #1e293b;
+            border: 1.5px solid #dce1e8;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            touch-action: manipulation;
+        }
+        .btn-outline:active {
+            transform: scale(0.94);
+        }
+        .dot-mastered {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #22c55e;
+            margin-right: 2px;
+        }
+        .dot-unmastered {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #94a3b8;
+            margin-right: 2px;
+        }
+        .search-box {
+            padding: 5px 10px;
+            border: 1.5px solid #dce1e8;
+            border-radius: 40px;
+            font-size: 12px;
+            outline: none;
+            width: 100%;
+            max-width: 160px;
+            transition: 0.2s;
+            font-family: inherit;
+            background: #fff;
+        }
+        .search-box:focus {
+            border-color: #1e293b;
+            box-shadow: 0 0 0 3px rgba(30, 41, 59, 0.06);
+        }
+        .search-box.small {
+            max-width: 120px;
+        }
+        /* ========== 移动特化 ========== */
+        @media (max-width: 400px) {
+            .app-header h1 {
+                font-size: 16px;
+            }
+            .btn-excel {
+                font-size: 10px;
+                padding: 4px 10px;
+            }
+            .btn-clear-all {
+                font-size: 10px;
+                padding: 4px 10px;
+            }
+            .badge-count {
+                font-size: 10px;
+                padding: 2px 8px;
+            }
+            .form-row input,
+            .form-row select,
+            .form-row textarea {
+                font-size: 14px;
+                padding: 8px 10px;
+            }
+            .exam-question {
+                font-size: 16px;
+            }
+            .summary-card .num {
+                font-size: 20px;
+            }
+        }
+        /* 底部安全区 */
+        @supports (padding-bottom: env(safe-area-inset-bottom)) {
+            .nav-bottom {
+                padding-bottom: env(safe-area-inset-bottom);
+            }
+        }
+        /* 按钮点击反馈 */
+        .nav-item,
+        .btn-primary,
+        .btn-secondary,
+        .btn-success,
+        .btn-danger,
+        .btn-excel,
+        .btn-clear-all,
+        .btn-download,
+        .btn-outline,
+        .review-list .btn-sm,
+        .form-row .type-tag {
+            touch-action: manipulation;
+        }
+        /* 表格滚动 */
+        .table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 0 -4px;
+            padding: 0 4px;
+        }
+        .table-wrap table {
+            min-width: 600px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app" id="app">
+        <!-- ===== 顶部栏 ===== -->
+        <header class="app-header">
+            <h1>
+                📖 错题本
+                <span>· 语文</span>
+            </h1>
+            <div class="header-actions">
+                <span class="badge-count" id="totalBadge">📚 0</span>
+                <button class="btn-excel" id="exportExcelBtn">📊 导出</button>
+                <button class="btn-clear-all" id="clearAllBtn">🗑️</button>
+            </div>
+        </header>
+
+        <!-- ===== 主体 ===== -->
+        <div class="app-body">
+            <!-- 内容区域 -->
+            <div class="content-area" id="contentArea">
+                <!-- ====== 录入面板 ====== -->
+                <div id="panelEntry">
+                    <div class="page-title">
+                        ✏️ 录入错题
+                        <span class="sub">字 / 句 / 诗词</span>
+                    </div>
+                    <div class="form-card">
+                        <form id="entryForm" autocomplete="off">
+                            <!-- 类型选择 -->
+                            <div class="form-row">
+                                <label>类型 <span class="required">*</span></label>
+                                <div class="type-tags" id="typeTags">
+                                    <span class="type-tag active" data-type="character">🔤 字/词</span>
+                                    <span class="type-tag" data-type="sentence">📄 句子</span>
+                                    <span class="type-tag" data-type="poem">📜 诗词</span>
+                                </div>
+                            </div>
+
+                            <!-- 内容 -->
+                            <div class="form-row">
+                                <label>内容 <span class="required">*</span></label>
+                                <input type="text" id="inputContent" placeholder="例如：春风又绿江南岸" />
+                                <div class="hint" id="contentHint">输入字、词、句子或诗句</div>
+                            </div>
+
+                            <!-- 出处 -->
+                            <div class="form-row">
+                                <label>出处 <span class="required">*</span></label>
+                                <input type="text" id="inputSource" placeholder="例如：泊船瓜洲" />
+                                <div class="hint">标明来源</div>
+                            </div>
+
+                            <!-- 额外信息 -->
+                            <div class="form-row" id="extraRow">
+                                <label id="extraLabel">拼音 / 上下句 <span class="required">*</span></label>
+                                <input type="text" id="inputExtra" placeholder="例如：chun feng you lv" />
+                                <div class="hint" id="extraHint">字/词填拼音；诗词填上下句</div>
+                            </div>
+
+                            <!-- 操作 -->
+                            <div class="form-actions">
+                                <button type="submit" class="btn-primary">➕ 录入</button>
+                                <button type="reset" class="btn-secondary">🔄 重置</button>
+                            </div>
+                        </form>
+                        <div class="toast" id="toast"></div>
+                    </div>
+                </div>
+
+                <!-- ====== 复习 / 考试面板 ====== -->
+                <div id="panelReview" class="hidden">
+                    <div class="exam-container">
+                        <!-- 考试头部 -->
+                        <div class="exam-header">
+                            <div>
+                                <span class="page-title" style="margin-bottom:0;font-size:16px;">
+                                    📝 复习 · 考试
+                                    <span class="sub" id="examSub">随机</span>
+                                </span>
+                            </div>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <button class="btn-download" id="downloadPaperBtn">📥 试卷</button>
+                                <button class="btn-secondary" style="padding:6px 12px;font-size:12px;" id="resetExamBtn">🔄 重出</button>
+                            </div>
+                        </div>
+
+                        <!-- 考试卡片 -->
+                        <div class="exam-card" id="examCard">
+                            <div id="examBody">
+                                <!-- 由 JS 动态渲染 -->
+                            </div>
+                        </div>
+
+                        <!-- 智能总结 -->
+                        <div class="summary-section" id="summarySection">
+                            <div class="summary-title">📊 智能总结</div>
+                            <div class="summary-grid" id="summaryGrid">
+                                <!-- 由 JS 渲染 -->
+                            </div>
+                            <div class="wrong-list" id="wrongList">
+                                <!-- 由 JS 渲染 -->
+                            </div>
+                        </div>
+
+                        <!-- 错题列表 -->
+                        <div class="review-list" id="reviewList">
+                            <div class="list-header">
+                                <span class="title">📋 全部错题</span>
+                                <div class="controls">
+                                    <input class="search-box" id="searchReview" placeholder="🔍 搜索..." />
+                                    <select class="search-box small" id="filterType" style="width:auto;padding:5px 10px;">
+                                        <option value="all">全部</option>
+                                        <option value="character">字/词</option>
+                                        <option value="sentence">句子</option>
+                                        <option value="poem">诗词</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="table-wrap" id="reviewTableWrap">
+                                <!-- 由 JS 渲染 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====== 底部导航栏 ====== -->
+            <nav class="nav-bottom" id="navBottom">
+                <button class="nav-item active" data-tab="entry">
+                    <span class="icon">✏️</span>
+                    <span class="label">录入</span>
+                </button>
+                <button class="nav-item" data-tab="review">
+                    <span class="icon">📝</span>
+                    <span class="label">复习</span>
+                    <span class="count-badge" id="reviewBadge">0</span>
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <script>
+        // ================================================================
+        //  数据层
+        // ================================================================
+        const STORAGE_KEY = 'yuwen_cuoti_data';
+
+        function createItem(type, content, source, extra) {
+            return {
+                id: Date.now() + Math.random() * 1000,
+                type: type,
+                content: content.trim(),
+                source: source.trim() || '未知出处',
+                extra: extra ? extra.trim() : '',
+                wrongCount: 0,
+                mastered: false,
+                createdAt: new Date().toISOString(),
+            };
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const arr = JSON.parse(raw);
+                    if (Array.isArray(arr)) return arr;
+                }
+            } catch (_) {}
+            return [];
+        }
+
+        function saveData(data) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            updateBadges(data);
+        }
+
+        function updateBadges(data) {
+            const total = data.length;
+            document.getElementById('totalBadge').textContent = `📚 ${total}`;
+            const reviewBadge = document.getElementById('reviewBadge');
+            const unmastered = data.filter(d => !d.mastered).length;
+            if (unmastered > 0) {
+                reviewBadge.textContent = unmastered;
+                reviewBadge.classList.add('show');
+            } else {
+                reviewBadge.classList.remove('show');
+            }
+        }
+
+        // ================================================================
+        //  应用状态
+        // ================================================================
+        let appData = loadData();
+        let currentTab = 'entry';
+        let examQueue = [];
+        let examIndex = 0;
+        let examAnswered = false;
+        let examStats = { total: 0, correct: 0, wrong: 0 };
+
+        // ================================================================
+        //  DOM 引用
+        // ================================================================
+        const $ = (s) => document.querySelector(s);
+        const $$ = (s) => document.querySelectorAll(s);
+
+        const panelEntry = document.getElementById('panelEntry');
+        const panelReview = document.getElementById('panelReview');
+        const navItems = $$('.nav-item');
+        const typeTags = $$('.type-tag');
+        const inputContent = document.getElementById('inputContent');
+        const inputSource = document.getElementById('inputSource');
+        const inputExtra = document.getElementById('inputExtra');
+        const extraLabel = document.getElementById('extraLabel');
+        const extraHint = document.getElementById('extraHint');
+        const contentHint = document.getElementById('contentHint');
+        const entryForm = document.getElementById('entryForm');
+        const toast = document.getElementById('toast');
+
+        // ================================================================
+        //  导航切换 (底部)
+        // ================================================================
+        navItems.forEach(item => {
+            item.addEventListener('click', () => {
+                const tab = item.dataset.tab;
+                switchTab(tab);
+            });
+        });
+
+        function switchTab(tab) {
+            currentTab = tab;
+            navItems.forEach(n => n.classList.toggle('active', n.dataset.tab === tab));
+            if (tab === 'entry') {
+                panelEntry.classList.remove('hidden');
+                panelReview.classList.add('hidden');
+            } else {
+                panelEntry.classList.add('hidden');
+                panelReview.classList.remove('hidden');
+                renderReviewPanel();
+            }
+        }
+
+        // ================================================================
+        //  录入功能
+        // ================================================================
+        let selectedType = 'character';
+
+        typeTags.forEach(tag => {
+            tag.addEventListener('click', () => {
+                typeTags.forEach(t => t.classList.remove('active'));
+                tag.classList.add('active');
+                selectedType = tag.dataset.type;
+                updateExtraField();
+                updateContentHint();
+            });
+        });
+
+        function updateExtraField() {
+            if (selectedType === 'character') {
+                extraLabel.textContent = '拼音 *';
+                extraHint.textContent = '输入拼音，例如：chun feng';
+                inputExtra.placeholder = '例如：chun feng';
+            } else if (selectedType === 'poem') {
+                extraLabel.textContent = '上下句 *';
+                extraHint.textContent = '输入对应的上句或下句';
+                inputExtra.placeholder = '例如：明月何时照我还';
+            } else {
+                extraLabel.textContent = '备注（选填）';
+                extraHint.textContent = '可填写补充说明';
+                inputExtra.placeholder = '选填备注...';
+            }
+        }
+
+        function updateContentHint() {
+            const hints = {
+                character: '输入单个字或词语，例如：春',
+                sentence: '输入完整的句子，例如：学而时习之',
+                poem: '输入诗句，例如：春风又绿江南岸'
+            };
+            contentHint.textContent = hints[selectedType] || '输入内容';
+        }
+
+        entryForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const content = inputContent.value.trim();
+            const source = inputSource.value.trim();
+            const extra = inputExtra.value.trim();
+
+            if (!content) { showToast('请输入内容', 'error'); return; }
+            if (!source) { showToast('请输入出处', 'error'); return; }
+            if (selectedType === 'character' && !extra) { showToast('字/词必须填写拼音', 'error'); return; }
+            if (selectedType === 'poem' && !extra) { showToast('诗词必须填写上下句', 'error'); return; }
+
+            const item = createItem(selectedType, content, source, extra);
+            appData.push(item);
+            saveData(appData);
+            entryForm.reset();
+            typeTags.forEach(t => t.classList.remove('active'));
+            document.querySelector('.type-tag[data-type="character"]').classList.add('active');
+            selectedType = 'character';
+            updateExtraField();
+            updateContentHint();
+            showToast(`✅ 录入成功！共 ${appData.length} 条`, 'success');
+            updateBadges(appData);
+        });
+
+        document.getElementById('clearAllBtn').addEventListener('click', () => {
+            if (!appData.length) { showToast('暂无数据', 'error'); return; }
+            if (confirm('⚠️ 确定清空所有错题？')) {
+                appData = [];
+                saveData(appData);
+                showToast('已清空', 'success');
+                if (currentTab === 'review') renderReviewPanel();
+            }
+        });
+
+        // ================================================================
+        //  Toast
+        // ================================================================
+        let toastTimer = null;
+
+        function showToast(msg, type = 'success') {
+            toast.textContent = msg;
+            toast.className = `toast show ${type}`;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2500);
+        }
+
+        // ================================================================
+        //  复习 / 考试
+        // ================================================================
+        function renderReviewPanel() {
+            renderExam();
+            renderSummary();
+            renderReviewTable();
+            updateBadges(appData);
+        }
+
+        function getExamPool() {
+            const unmastered = appData.filter(d => !d.mastered);
+            const mastered = appData.filter(d => d.mastered);
+            if (unmastered.length >= 3) return [...unmastered];
+            const pool = [...unmastered];
+            const need = Math.max(0, 6 - pool.length);
+            const shuffled = shuffleArray([...mastered]);
+            for (let i = 0; i < Math.min(need, shuffled.length); i++) pool.push(shuffled[i]);
+            return pool.length > 0 ? pool : [...appData];
+        }
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function buildExamQueue() {
+            const pool = getExamPool();
+            if (pool.length === 0) { examQueue = []; examIndex = 0;
+                examAnswered = false;
+                examStats = { total: 0, correct: 0, wrong: 0 }; return; }
+            const shuffled = shuffleArray([...pool]);
+            examQueue = shuffled.map(item => {
+                const isPoem = item.type === 'poem';
+                let question, answer, hint;
+                if (isPoem) {
+                    const useUp = Math.random() < 0.5;
+                    if (useUp) { question = item.content;
+                        answer = item.extra;
+                        hint = '（上句→下句）'; } else { question = item.extra;
+                        answer = item.content;
+                        hint = '（下句→上句）'; }
+                } else if (item.type === 'character') {
+                    question = item.extra;
+                    answer = item.content;
+                    hint = '（看拼音写词语）';
+                } else {
+                    question = item.content;
+                    answer = item.source;
+                    hint = '（写出出处）';
+                }
+                return { ...item, _question: question, _answer: answer, _hint: hint, _userAnswer: '', _isCorrect: null };
+            });
+            examIndex = 0;
+            examAnswered = false;
+            examStats = { total: examQueue.length, correct: 0, wrong: 0 };
+            document.getElementById('examSub').textContent = `共 ${examQueue.length} 题`;
+        }
+
+        function renderExam() {
+            const body = document.getElementById('examBody');
+            if (appData.length === 0) {
+                body.innerHTML = `<div class="exam-empty"><div class="big-icon">📭</div><p>还没有错题，先去录入吧！</p></div>`;
+                return;
+            }
+            if (examQueue.length === 0 || examIndex >= examQueue.length) {
+                buildExamQueue();
+                if (examQueue.length === 0) {
+                    body.innerHTML = `<div class="exam-empty"><div class="big-icon">🎉</div><p>所有题目已掌握！</p></div>`;
+                    return;
+                }
+            }
+            const q = examQueue[examIndex];
+            if (!q) { body.innerHTML = `<div class="exam-empty"><p>没有更多题目</p></div>`; return; }
+
+            const total = examQueue.length;
+            const done = examQueue.filter(e => e._isCorrect !== null).length;
+            document.getElementById('examSub').textContent = `共 ${total} 题 · 已答 ${done}`;
+
+            const isAnswered = q._isCorrect !== null;
+            const isCorrect = q._isCorrect === true;
+            const isWrong = q._isCorrect === false;
+
+            let resultHtml = '';
+            if (isAnswered) {
+                const cls = isCorrect ? 'correct' : 'wrong';
+                const icon = isCorrect ? '✅' : '❌';
+                const msg = isCorrect ? '正确！' : `错误，正确答案：${q._answer}`;
+                resultHtml = `<div class="exam-result show ${cls}">${icon} ${msg}</div>`;
+            }
+
+            const typeMap = { character: '字/词', sentence: '句子', poem: '诗词' };
+            const typeLabel = typeMap[q.type] || q.type;
+
+            body.innerHTML = `
+                <div class="exam-question">
+                    <span class="tag">${typeLabel}</span>
+                    ${q._question}
+                    <span class="source-label">· ${q.source}</span>
+                    <span style="font-size:12px;font-weight:400;color:#94a3b8;display:block;margin-top:2px;">${q._hint || ''}</span>
+                </div>
+                <div class="exam-answer-area">
+                    <input type="text" id="examInput" placeholder="输入答案..." 
+                           value="${q._userAnswer || ''}" 
+                           ${isAnswered ? 'disabled' : ''}
+                           class="${isCorrect ? 'correct' : ''} ${isWrong ? 'wrong' : ''}" />
+                    ${!isAnswered ? `<button class="btn-primary" id="examSubmitBtn" style="flex:0 0 auto;padding:10px 20px;">提交</button>` : ''}
+                    ${isAnswered ? `<button class="btn-secondary" id="examNextBtn" style="flex:0 0 auto;padding:10px 20px;">下一题 →</button>` : ''}
+                </div>
+                ${resultHtml}
+                <div class="exam-actions">
+                    ${isAnswered ? `<span class="text-muted">${q.mastered ? '⭐ 已掌握' : '📌 未掌握'}</span>` : ''}
+                </div>
+            `;
+
+            if (!isAnswered) {
+                const input = document.getElementById('examInput');
+                const submitBtn = document.getElementById('examSubmitBtn');
+                if (input && submitBtn) {
+                    input.focus();
+                    const handleSubmit = () => {
+                        const val = input.value.trim();
+                        if (!val) { showToast('请输入答案', 'error'); return; }
+                        const correct = val === q._answer.trim();
+                        q._userAnswer = val;
+                        q._isCorrect = correct;
+                        if (correct) { examStats.correct++; if (q.wrongCount > 0) q.wrongCount--; } else {
+                            examStats.wrong++;
+                            q.wrongCount = (q.wrongCount || 0) + 1;
+                            q.mastered = false;
+                        }
+                        saveData(appData);
+                        renderExam();
+                        renderSummary();
+                        renderReviewTable();
+                        updateBadges(appData);
+                    };
+                    submitBtn.addEventListener('click', handleSubmit);
+                    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSubmit(); });
+                }
+            } else {
+                const nextBtn = document.getElementById('examNextBtn');
+                if (nextBtn) {
+                    nextBtn.addEventListener('click', () => {
+                        examIndex++;
+                        if (examIndex >= examQueue.length) { buildExamQueue();
+                            examIndex = 0; if (examQueue.length === 0) { renderExam();
+                                renderSummary();
+                                renderReviewTable(); return; } }
+                        renderExam();
+                        renderSummary();
+                        renderReviewTable();
+                    });
+                }
+            }
+        }
+
+        document.getElementById('resetExamBtn').addEventListener('click', () => {
+            buildExamQueue();
+            examIndex = 0;
+            renderExam();
+            renderSummary();
+            renderReviewTable();
+            showToast('已重新出题', 'success');
+        });
+
+        // ================================================================
+        //  智能总结
+        // ================================================================
+        function renderSummary() {
+            const grid = document.getElementById('summaryGrid');
+            const total = appData.length;
+            const unmastered = appData.filter(d => !d.mastered).length;
+            const mastered = appData.filter(d => d.mastered).length;
+            const totalWrong = appData.reduce((sum, d) => sum + (d.wrongCount || 0), 0);
+            const avgWrong = total > 0 ? (totalWrong / total).toFixed(1) : '0';
+            const sorted = [...appData].sort((a, b) => (b.wrongCount || 0) - (a.wrongCount || 0));
+            const topWrong = sorted.filter(d => (d.wrongCount || 0) > 0).slice(0, 5);
+
+            grid.innerHTML = `
+                <div class="summary-card"><div class="num">${total}</div><div class="label">📚 总错题</div></div>
+                <div class="summary-card"><div class="num ${unmastered > 0 ? 'warn' : 'ok'}">${unmastered}</div><div class="label">⏳ 未掌握</div></div>
+                <div class="summary-card"><div class="num ${mastered > 0 ? 'ok' : ''}">${mastered}</div><div class="label">✅ 已掌握</div></div>
+                <div class="summary-card"><div class="num">${avgWrong}</div><div class="label">📊 平均错误</div></div>
+            `;
+
+            const list = document.getElementById('wrongList');
+            if (topWrong.length === 0) {
+                list.innerHTML = `<div style="padding:6px 0;color:#94a3b8;font-size:13px;">🎉 没有常错题</div>`;
+            } else {
+                list.innerHTML = `
+                    <div style="font-weight:500;font-size:13px;margin-bottom:4px;color:#475569;">🔁 常错排行</div>
+                    ${topWrong.map((d, i) => `
+                        <div class="item">
+                            <span>${i+1}. ${d.content} <span style="color:#94a3b8;font-size:11px;">（${d.source}）</span></span>
+                            <span class="count">${d.wrongCount || 0}次</span>
+                        </div>
+                    `).join('')}
+                `;
+            }
+        }
+
+        // ================================================================
+        //  错题列表
+        // ================================================================
+        function renderReviewTable() {
+            const wrap = document.getElementById('reviewTableWrap');
+            const search = document.getElementById('searchReview').value.toLowerCase();
+            const filter = document.getElementById('filterType').value;
+
+            let filtered = [...appData];
+            if (filter !== 'all') filtered = filtered.filter(d => d.type === filter);
+            if (search) filtered = filtered.filter(d =>
+                d.content.toLowerCase().includes(search) ||
+                d.source.toLowerCase().includes(search) ||
+                (d.extra && d.extra.toLowerCase().includes(search))
+            );
+            filtered.sort((a, b) => b.id - a.id);
+
+            if (filtered.length === 0) {
+                wrap.innerHTML = `<div class="empty-msg">📭 暂无匹配错题</div>`;
+                return;
+            }
+
+            const typeMap = { character: '字/词', sentence: '句子', poem: '诗词' };
+            const typeCls = { character: 'character', sentence: 'sentence', poem: 'poem' };
+
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:30px;">#</th>
+                            <th style="width:60px;">类型</th>
+                            <th>内容</th>
+                            <th style="width:80px;">出处</th>
+                            <th style="width:80px;">辅助</th>
+                            <th style="width:50px;">错误</th>
+                            <th style="width:60px;">状态</th>
+                            <th style="width:110px;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            filtered.forEach((d, idx) => {
+                const extraDisplay = d.type === 'character' ? d.extra :
+                    d.type === 'poem' ? d.extra : (d.extra || '-');
+                const status = d.mastered ?
+                    `<span class="dot-mastered"></span>已掌握` :
+                    `<span class="dot-unmastered"></span>未掌握`;
+                html += `
+                    <tr>
+                        <td>${idx+1}</td>
+                        <td><span class="tag-type ${typeCls[d.type] || ''}">${typeMap[d.type] || d.type}</span></td>
+                        <td><strong>${d.content}</strong></td>
+                        <td>${d.source}</td>
+                        <td style="font-size:11px;color:#64748b;">${extraDisplay}</td>
+                        <td>${d.wrongCount || 0}</td>
+                        <td>${status}</td>
+                        <td>
+                            <button class="btn-sm master" data-id="${d.id}">${d.mastered ? '取消' : '掌握'}</button>
+                            <button class="btn-sm del" data-id="${d.id}">删除</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            html += `</tbody></table>`;
+            wrap.innerHTML = html;
+
+            wrap.querySelectorAll('.btn-sm.master').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = Number(btn.dataset.id);
+                    const item = appData.find(d => d.id === id);
+                    if (item) {
+                        item.mastered = !item.mastered;
+                        saveData(appData);
+                        renderReviewPanel();
+                        renderExam();
+                        showToast(item.mastered ? '✅ 已掌握' : '📌 取消掌握', 'success');
+                    }
+                });
+            });
+            wrap.querySelectorAll('.btn-sm.del').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = Number(btn.dataset.id);
+                    if (confirm('确定删除？')) {
+                        appData = appData.filter(d => d.id !== id);
+                        saveData(appData);
+                        renderReviewPanel();
+                        renderExam();
+                        showToast('已删除', 'success');
+                    }
+                });
+            });
+        }
+
+        document.getElementById('searchReview').addEventListener('input', renderReviewTable);
+        document.getElementById('filterType').addEventListener('change', renderReviewTable);
+
+        // ================================================================
+        //  下载试卷
+        // ================================================================
+        document.getElementById('downloadPaperBtn').addEventListener('click', () => {
+            if (examQueue.length === 0) { showToast('没有题目', 'error'); return; }
+            let lines = [];
+            lines.push('📖 语文错题系统 · 试卷');
+            lines.push(`生成时间：${new Date().toLocaleString()}`);
+            lines.push('─'.repeat(30));
+            lines.push('');
+            examQueue.forEach((q, idx) => {
+                const typeMap = { character: '字/词', sentence: '句子', poem: '诗词' };
+                const typeLabel = typeMap[q.type] || q.type;
+                let questionText = q._question;
+                if (q.type === 'character') questionText = `拼音：${q._question}`;
+                lines.push(`${idx+1}. ${typeLabel} · ${questionText}`);
+                lines.push(`   出处：${q.source}`);
+                if (q._hint) lines.push(`   提示：${q._hint}`);
+                lines.push(`   答案：__________`);
+                lines.push('');
+            });
+            lines.push('─'.repeat(30));
+            lines.push(`共 ${examQueue.length} 题 · 加油！💪`);
+
+            const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `语文错题试卷_${new Date().toISOString().slice(0,10)}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('📥 试卷已下载', 'success');
+        });
+
+        // ================================================================
+        //  导出 Excel（放大 + 所有线可见）
+        // ================================================================
+        document.getElementById('exportExcelBtn').addEventListener('click', () => {
+            if (appData.length === 0) { showToast('没有数据', 'error'); return; }
+
+            const typeMap = { character: '字/词', sentence: '句子', poem: '诗词' };
+            const rows = [
+                ['序号', '类型', '内容', '出处', '辅助信息', '错误次数', '是否掌握', '创建时间']
+            ];
+            appData.forEach((d, i) => {
+                const extraDisplay = d.type === 'character' ? d.extra :
+                    d.type === 'poem' ? d.extra : (d.extra || '');
+                rows.push([
+                    i + 1,
+                    typeMap[d.type] || d.type,
+                    d.content,
+                    d.source,
+                    extraDisplay,
+                    d.wrongCount || 0,
+                    d.mastered ? '✅ 已掌握' : '⏳ 未掌握',
+                    new Date(d.createdAt).toLocaleString(),
+                ]);
+            });
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(rows);
+            ws['!cols'] = [
+                { wch: 6 }, { wch: 8 }, { wch: 28 }, { wch: 20 },
+                { wch: 24 }, { wch: 10 }, { wch: 12 }, { wch: 18 }
+            ];
+            const range = XLSX.utils.decode_range(ws['!ref']);
+            for (let R = range.s.r; R <= range.e.r; R++) {
+                for (let C = range.s.c; C <= range.e.c; C++) {
+                    const addr = XLSX.utils.encode_cell({ r: R, c: C });
+                    if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+                    if (!ws[addr].s) ws[addr].s = {};
+                    ws[addr].s.border = {
+                        top: { style: 'thin', color: { rgb: "444444" } },
+                        bottom: { style: 'thin', color: { rgb: "444444" } },
+                        left: { style: 'thin', color: { rgb: "444444" } },
+                        right: { style: 'thin', color: { rgb: "444444" } },
+                    };
+                    ws[addr].s.font = { sz: 11, name: '微软雅黑' };
+                    if (R === 0) {
+                        ws[addr].s.font = { sz: 12, bold: true, name: '微软雅黑' };
+                        ws[addr].s.fill = { fgColor: { rgb: "E8EDF2" } };
+                        ws[addr].s.alignment = { horizontal: 'center', vertical: 'center' };
+                    } else {
+                        ws[addr].s.alignment = { horizontal: 'left', vertical: 'center', wrapText: true };
+                    }
+                }
+            }
+            ws['!rows'] = [];
+            for (let R = range.s.r; R <= range.e.r; R++) {
+                ws['!rows'].push({ hpt: R === 0 ? 32 : 24 });
+            }
+
+            XLSX.utils.book_append_sheet(wb, ws, '错题本');
+            const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([wbout], { type: 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `语文错题本_${new Date().toISOString().slice(0,10)}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`📊 导出 ${appData.length} 条`, 'success');
+        });
+
+        // ================================================================
+        //  初始化
+        // ================================================================
+        function init() {
+            updateBadges(appData);
+            updateExtraField();
+            updateContentHint();
+            switchTab('entry');
+            if (appData.length > 0) buildExamQueue();
+        }
+
+        const originalSave = saveData;
+        saveData = function(data) {
+            originalSave(data);
+            if (currentTab === 'review') { renderReviewPanel();
+                renderExam(); }
+            updateBadges(data);
+        };
+
+        const originalRenderReview = renderReviewPanel;
+        renderReviewPanel = function() {
+            originalRenderReview();
+            if (examQueue.length === 0 && appData.length > 0) buildExamQueue();
+            renderExam();
+        };
+
+        init();
+        console.log('📖 语文错题系统 (移动适配) 已启动');
+        console.log(`📚 当前 ${appData.length} 条错题`);
+    </script>
+
+</body>
+</html>
